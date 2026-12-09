@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "pages/vault/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "拾存",
+    "navigationBarBackgroundColor": "#f7f8f3",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f8f3"
+  },
+  "style": "v2"
+}

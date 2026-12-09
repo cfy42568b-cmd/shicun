@@ -1,0 +1,11 @@
+{
+  "appid": "touristappid",
+  "projectname": "拾存",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "setting": {
+    "es6": true,
+    "minified": true
+  }
+}

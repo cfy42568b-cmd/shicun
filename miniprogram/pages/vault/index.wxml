@@ -1,0 +1,146 @@
+<view class="shell">
+  <view class="main">
+    <view wx:if="{{!configured}}" class="message">此工程尚未填写云开发环境 ID。界面仍可浏览，接入云环境后即可保存内容。</view>
+    <view wx:if="{{error && !editor}}" class="message" role="alert">{{error}} <text bindtap="reload" wx:if="{{configured}}">刷新</text></view>
+    <view wx:if="{{busy && !editor}}" class="hint">{{progress || '正在加载…'}}</view>
+
+    <block wx:if="{{tab === 'home' && !folder}}">
+      <view class="hero">
+        <view class="hint">个人资料</view>
+        <view class="title">我的内容夹</view>
+        <view class="intro">把照片和备忘录收在一起。</view>
+        <button class="primary" data-kind="folder" bindtap="openEditor" disabled="{{busy || !configured}}">＋ 新建内容夹</button>
+      </view>
+      <view class="heading"><text>全部内容夹</text></view>
+      <view class="folders">
+        <button class="folder" wx:for="{{folders}}" wx:key="_id" data-id="{{item._id}}" bindtap="openFolder">
+          <view class="folder-mark"><view></view></view><view>{{item.name}}</view>
+        </button>
+      </view>
+      <view wx:if="{{!busy && !folders.length && configured}}" class="hint">还没有内容夹。</view>
+      <button wx:if="{{cursors.folder}}" class="secondary more" data-kind="folder" bindtap="more" disabled="{{busy}}">加载更多内容夹</button>
+    </block>
+
+    <block wx:elif="{{tab === 'home'}}">
+      <text class="link" bindtap="back">‹ 全部内容夹</text>
+      <view class="heading">
+        <view class="title">{{folder.name}}</view>
+        <view class="folder-options">
+          <text wx:if="{{!folder.deleting}}" class="link" data-kind="folder" data-id="{{folder._id}}" bindtap="openEditor">重命名</text>
+          <text class="link delete-link" bindtap="removeFolder">{{folder.deleting ? '继续删除' : '删除内容夹'}}</text>
+        </view>
+      </view>
+      <view class="actions">
+        <button class="primary" data-kind="note" bindtap="openEditor" disabled="{{busy || folder.deleting}}">写备忘录</button>
+        <button class="secondary" bindtap="upload" disabled="{{busy || folder.deleting}}">添加照片</button>
+      </view>
+      <view class="heading">
+        <text>照片</text>
+        <view wx:if="{{photos.length || selectingPhotos}}" class="link" bindtap="togglePhotoSelection">{{selectingPhotos ? '取消多选' : '多选'}}</view>
+      </view>
+      <view wx:if="{{selectingPhotos}}" class="heading photo-selection">
+        <text>已选 {{selectedPhotoCount}} 张</text>
+        <view class="danger {{busy || !selectedPhotoCount ? 'inactive' : ''}}" bindtap="removeSelectedPhotos" aria-role="button">删除所选</view>
+      </view>
+      <view class="photos">
+        <view wx:for="{{photos}}" wx:key="_id" class="photo {{selectedPhotos[item._id] ? 'picked' : ''}}">
+          <view class="photo-touch" data-url="{{item.url}}" data-id="{{item._id}}"
+            bindtap="previewPhoto" bindlongpress="longPressPhoto" bindtouchstart="onPhotoTouchStart"
+            bindtouchmove="onPhotoTouchMove" bindtouchend="onPhotoTouchEnd" bindtouchcancel="onPhotoTouchEnd"
+            aria-label="{{selectingPhotos ? '选择照片' : '预览照片'}}">
+            <image wx:if="{{item.url}}" mode="aspectFill" lazy-load="{{true}}" show-menu-by-longpress="{{false}}" src="{{item.url}}" />
+            <view wx:else class="unavailable">{{selectingPhotos ? '选择照片' : '刷新图片'}}</view>
+          </view>
+          <view wx:if="{{selectingPhotos}}" class="photo-check" data-id="{{item._id}}" bindtap="previewPhoto" bindlongpress="longPressPhoto" aria-role="button" aria-label="{{selectedPhotos[item._id] ? '取消选择照片' : '选择照片'}}">{{selectedPhotos[item._id] ? '✓' : '○'}}</view>
+          <view wx:else class="photo-actions">
+            <button class="photo-download" bindtap="saveOriginal" data-id="{{item._id}}" disabled="{{busy}}">保存图片</button>
+            <button class="photo-delete" bindtap="removePhoto" data-id="{{item._id}}" disabled="{{busy}}" aria-label="删除照片">删除</button>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{folderLoading && !photos.length}}" class="hint">正在加载照片…</view>
+      <view wx:elif="{{!busy && !photos.length}}" class="hint">每次最多可选 9 张，可分批添加。</view>
+      <button wx:if="{{cursors.photo}}" class="secondary more" data-kind="photo" bindtap="more" disabled="{{busy}}">加载更多照片</button>
+      <view class="heading"><text>备忘录</text></view>
+      <button wx:for="{{notes}}" wx:key="_id" class="row" data-kind="note" data-id="{{item._id}}" bindtap="openEditor">
+        <view wx:if="{{item.title}}" class="row-title">{{item.title}}</view><view class="excerpt {{item.title ? '' : 'untitled'}}">{{item.preview}}</view>
+      </button>
+      <view wx:if="{{folderLoading && !notes.length}}" class="hint">正在加载备忘录…</view>
+      <view wx:elif="{{!busy && !notes.length}}" class="hint">这里还没有备忘录。</view>
+      <button wx:if="{{cursors.note}}" class="secondary more" data-kind="note" bindtap="more" disabled="{{busy}}">加载更多备忘录</button>
+    </block>
+
+    <block wx:elif="{{tab === 'calendar'}}">
+      <view class="title">日程</view>
+      <view class="heading calendar-header">
+        <view class="month-arrow" data-delta="-1" bindtap="shiftMonth" aria-role="button" aria-label="上个月">‹</view>
+        <text class="month-label">{{monthLabel}}</text>
+        <view class="month-arrow" data-delta="1" bindtap="shiftMonth" aria-role="button" aria-label="下个月">›</view>
+      </view>
+      <view class="calendar">
+        <view wx:for="{{weekdays}}" wx:key="*this" class="weekday">{{item}}</view>
+        <block wx:for="{{days}}" wx:key="key">
+          <view wx:if="{{item.date}}" aria-role="button" class="day {{selected === item.date ? 'chosen' : ''}}" data-date="{{item.date}}" bindtap="chooseDay" aria-label="{{item.date}}">
+            <text>{{item.number}}</text><view wx:if="{{item.hasEvent}}" class="dot"></view>
+          </view>
+          <view wx:else></view>
+        </block>
+      </view>
+      <view class="heading"><text>{{selectedLabel}}</text><button class="primary" bindtap="openEditor" data-kind="event" disabled="{{busy || !configured}}">＋ 添加日程</button></view>
+      <button wx:for="{{dayEvents}}" wx:key="_id" class="row" data-kind="event" data-id="{{item._id}}" bindtap="openEditor">
+        <view class="hint">{{item.time || '全天'}}</view><view class="row-title">{{item.name}}</view>
+      </button>
+      <view wx:if="{{calendarLoading}}" class="hint">正在加载日程…</view>
+      <view wx:elif="{{!busy && !dayEvents.length}}" class="hint">当天没有日程。</view>
+    </block>
+
+    <block wx:else>
+      <view class="title">我的</view>
+      <view class="heading"><text>数据与隐私</text></view>
+      <view class="row"><view class="row-title">个人云空间</view><view class="hint">资料与当前微信账号绑定。请妥善保管导出的文件。</view></view>
+      <view class="row">
+        <view class="row-title">导出文字资料</view>
+        <view class="hint">导出内容夹名称、备忘录和日程。照片可在内容夹中保存到相册。</view>
+        <button class="secondary export" disabled="{{busy || !configured}}" bindtap="exportText">{{exportReady ? '重新生成资料' : '导出文字资料'}}</button>
+        <view wx:if="{{exportReady}}" class="actions">
+          <button wx:if="{{exportFileReady}}" class="primary" bindtap="sendText" disabled="{{busy}}">发送文本文件</button>
+          <button class="secondary" bindtap="copyText" disabled="{{busy}}">复制文字</button>
+        </view>
+        <view wx:if="{{exportMessage}}" class="hint">{{exportMessage}}</view>
+      </view>
+    </block>
+  </view>
+
+  <view class="nav">
+    <button wx:for="{{tabs}}" wx:key="key" class="nav-item {{tab === item.key ? 'active' : ''}}" data-tab="{{item.key}}" bindtap="navigate" disabled="{{busy}}"><view class="nav-icon {{item.key}}"></view>{{item.label}}</button>
+  </view>
+</view>
+
+<view wx:if="{{editor}}" class="overlay">
+  <scroll-view scroll-y class="dialog">
+    <view class="heading">{{editor.label}}</view>
+    <view wx:if="{{error}}" class="message" role="alert">{{error}}</view>
+    <block wx:if="{{editor.kind === 'note'}}">
+      <view class="label">标题（选填）</view>
+      <input value="{{editor.title}}" maxlength="100" data-field="title" bindinput="changeField" disabled="{{busy}}" />
+      <view class="label">正文</view>
+      <textarea value="{{editor.body}}" maxlength="50000" data-field="body" bindinput="changeField" disabled="{{busy}}" />
+    </block>
+    <block wx:else>
+      <view class="label">名称</view>
+      <input value="{{editor.name}}" maxlength="{{editor.kind === 'folder' ? 60 : 100}}" data-field="name" bindinput="changeField" disabled="{{busy}}" />
+    </block>
+    <block wx:if="{{editor.kind === 'event'}}">
+      <view class="label">日期</view>
+      <picker mode="date" value="{{editor.date}}" data-field="date" bindchange="changeField" disabled="{{busy}}"><view class="picker">{{editor.date}}</view></picker>
+      <view class="label">时间</view>
+      <picker mode="time" value="{{editor.time || '09:00'}}" data-field="time" bindchange="changeField" disabled="{{busy}}"><view class="picker">{{editor.time || '全天，点此选择时间'}}</view></picker>
+      <text wx:if="{{editor.time && !busy}}" class="link" bindtap="clearTime">改为全天</text>
+    </block>
+    <view class="actions">
+      <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="save">保存</button>
+      <button class="secondary" disabled="{{busy}}" bindtap="closeEditor">取消</button>
+      <button wx:if="{{editor.id && editor.kind !== 'folder'}}" class="danger" disabled="{{busy}}" bindtap="remove">删除</button>
+    </view>
+  </scroll-view>
+</view>
