@@ -1,14 +1,14 @@
 # 拾存
 
-## 安卓本机版 1.2.1
+## 安卓本机版 1.3.0
 
-[下载 Android 安装包 · 48.8 KB](https://raw.githubusercontent.com/cfy42568b-cmd/shicun/main/android/Shicun-1.2.1.apk)
+[下载 Android 安装包 · 48.8 KB](https://raw.githubusercontent.com/cfy42568b-cmd/shicun/main/android/Shicun-1.3.0.apk)
 
-支持 Android 8.0 及以上。可用内容夹整理照片和备忘录，查看日程，左右滑动浏览原图。此版本修复了桌面名称乱码。尚未完成多机型测试。
+支持 Android 8.0 及以上。可用内容夹整理照片和备忘录，查看日程，左右滑动浏览原图。新增「添加 GIF」，每批最多 9 张。通过「压缩添加」混选时，GIF 也会保留原动画。尚未完成多机型测试。
 
 资料在本机加密保存，与微信小程序独立。请牢记密码，定期把加密备份另存到其他设备。升级前先备份，再直接覆盖安装，避免卸载造成资料丢失。指纹解锁可选，手机已录入的其他指纹也可能解锁。
 
-安装包 SHA-256 `D1CA8184366EA4979FED0C65CA0A3819FDEED06FEDF452002F392D71BDF8B915`
+安装包 SHA-256 `5ABAF517E320E1E666AA2897EFB9371BFA7F8977DA7AC2E8211C7ECE471BFE57`
 
 ## 微信小程序源码
 
